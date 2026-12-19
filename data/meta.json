@@ -1,0 +1,31 @@
+{
+  "name": "클사무관의 예산 프리즘 공개 데이터 (AIBudgetCopy)",
+  "version": "v2027.1",
+  "exported_at": "2026-12-19T08:32:14+00:00",
+  "sources": {
+    "budget": {
+      "desc": "열린재정 Open API TotalExpenditure5 (총지출 기준, BDG_FND_DIV_CD=0, ANEXP_INQ_STND_CD=1)",
+      "fetched_at": "2026-11-03T13:10:09.839Z"
+    },
+    "budget_na": {
+      "desc": "열린재정 재정상세통계 · 세부사업 예산편성현황(총지출) (odtId 5Y5A50K2L4CW2IRKI2J0F2C8T)",
+      "fetched_at": "2026-12-11T15:01:47+00:00"
+    },
+    "settlement": {
+      "desc": "열린재정 Open API ExpendituresSettlement (세출/지출 결산, 예치금및유가증권매입·여유자금운용 제외)",
+      "years": [
+        2023,
+        2024,
+        2025
+      ]
+    },
+    "desc": "2027년 예산안 세부사업설명자료 (각 부처, 2026년 9월 국회 제출본)",
+    "perf": "2025회계연도 각 부처 성과보고서 (2026년 국회 제출본)"
+  },
+  "units": {
+    "budget.csv": "억원",
+    "settlement_unit.csv": "억원",
+    "desc_*": "백만원"
+  },
+  "key": "id — 세부사업 ID (예: B00230). 모든 세부사업 단위 표를 잇는 열쇠"
+}

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>예산 분석 스타터 · AIBudgetCopy</title>
+<style>
+  :root { --bg:#0a0c10; --card:#0e1217; --line:#1f2630; --ink:#e8ecf2; --sub:#9aa1ad; --acc:#338ced; --gold:#f2c14e; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif; }
+  main { max-width:1080px; margin:0 auto; padding:28px 18px 60px; }
+  h1 { font-size:26px; margin:0 0 4px; letter-spacing:-.01em; }
+  .sub { color:var(--sub); font-size:13.5px; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:18px 0; padding:12px; background:var(--card); border:1px solid var(--line); border-radius:12px; }
+  .bar input[type=text] { flex:1 1 300px; min-height:40px; padding:0 12px; border-radius:8px; border:1px solid var(--line); background:#0a0d12; color:var(--ink); font-size:15px; }
+  .bar select, .bar button { min-height:40px; padding:0 12px; border-radius:8px; border:1px solid var(--line); background:#131922; color:var(--ink); font-size:14px; }
+  .bar button.go { background:var(--acc); border-color:var(--acc); font-weight:700; cursor:pointer; }
+  .bar label { color:var(--sub); font-size:13px; display:flex; gap:4px; align-items:center; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  .kpi b { display:block; font-size:24px; color:var(--gold); }
+  section { margin-top:26px; }
+  h2 { font-size:17px; margin:0 0 10px; }
+  .chart { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; overflow:hidden; }
+  .chart svg { display:block; width:100%; height:auto; }
+  .chart rect.m { fill:var(--acc); } .chart g:hover rect.m { fill:#5aa5f5; }
+  table { width:100%; border-collapse:collapse; font-size:13.5px; }
+  th, td { padding:7px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  th { color:var(--sub); font-weight:600; cursor:pointer; position:sticky; top:0; background:var(--bg); white-space:nowrap; }
+  td.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .tw { max-height:560px; overflow:auto; border:1px solid var(--line); border-radius:12px; }
+  .hit { color:var(--gold); }
+  .note { margin-top:28px; color:var(--sub); font-size:12.5px; }
+  footer { margin-top:36px; display:flex; align-items:center; gap:10px; color:var(--sub); font-size:12px; }
+  a { color:#8cc0ff; }
+</style>
+</head>
+<body>
+<main>
+  <h1>예산 분석 스타터</h1>
+  <div class="sub">키워드로 세부사업을 골라 합계·부처별 구성·목록을 봅니다. 이 파일을 고쳐 나만의 분석 페이지를 만드세요.</div>
+
+  <div class="bar">
+    <input id="q" type="text" value="직업훈련, 직업능력, 평생교육, 인재양성" aria-label="키워드 (쉼표로 구분)">
+    <select id="basis" aria-label="연도·기준"></select>
+    <label><input id="inItems" type="checkbox" checked> 내역사업</label>
+    <label><input id="inText" type="checkbox"> 사업목적·내용</label>
+    <button class="go" id="go">분석</button>
+    <button id="dl">CSV 저장</button>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+  <section><h2>부처별 금액 (상위 15)</h2><div class="chart" id="chart"></div></section>
+  <section><h2>사업 목록</h2><div class="tw"><table id="tbl"></table></div></section>
+
+  <p class="note">데이터: <a href="https://github.com/lloydknam/AIBudgetCopy">AIBudgetCopy</a> (열린재정·세부사업설명자료·성과보고서를 가공한 비공식 데이터). 공식 수치는 원출처에서 확인하세요.</p>
+  <footer><a href="https://github.com/lloydknam" target="_blank" rel="noopener"><img src="lockup-dark.svg" alt="Lloyd's Balcony Lab · with claude · GitHub(@lloydknam)" height="30"></a><span>*Still experimenting</span></footer>
+</main>
+<script>
+// ── 데이터 위치: 같은 레포의 ../data/ 를 먼저, 없으면 CDN(버전 고정)에서 읽는다 ──
+const CDN = "https://cdn.jsdelivr.net/gh/lloydknam/AIBudgetCopy@v2027.1/data/";
+async function load(name) {
+  for (const base of ["../data/", CDN]) {
+    try { const r = await fetch(base + name); if (r.ok) return parseCSV(await r.text()); } catch (e) {}
+  }
+  throw new Error(name + " 을(를) 읽지 못했습니다");
+}
+function parseCSV(t) {   // 따옴표·쉼표·줄바꿈을 처리하는 작은 CSV 파서
+  t = t.replace(/^\uFEFF/, "");
+  const rows = []; let row = [], f = "", q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ",") { row.push(f); f = ""; }
+    else if (c === "\n") { row.push(f.replace(/\r$/, "")); rows.push(row); row = []; f = ""; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  const h = rows.shift();
+  return rows.filter(r => r.length === h.length).map(r => Object.fromEntries(h.map((k, i) => [k, r[i]])));
+}
+const $ = s => document.querySelector(s);
+const fmt = v => v >= 10000 ? (v / 10000).toFixed(1) + "조원" : Math.round(v).toLocaleString() + "억원";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+let PRJ, AMT = {}, DESC = {}, ITEMS = {}, RESULT = [], sortKey = "amt", sortDir = -1;
+
+(async () => {
+  $("#kpis").innerHTML = '<div class="kpi">데이터를 불러오는 중…</div>';
+  const [prj, bud, desc, items] = await Promise.all(["projects.csv", "budget.csv", "desc_summary.csv", "desc_items.csv"].map(load));
+  PRJ = prj;
+  const keys = new Set();
+  for (const r of bud) { const k = r["연도"] + "|" + r["기준"]; keys.add(k); (AMT[k] ||= {})[r.id] = +r["금액_억원"]; }
+  for (const r of desc) DESC[r.id] = r;
+  for (const r of items) (ITEMS[r.id] ||= []).push(r["내역사업"]);
+  $("#basis").innerHTML = [...keys].sort((a, b) => b.split("|")[0] - a.split("|")[0] || (a.includes("확정") ? -1 : 1)).map(k => { const [y, b] = k.split("|"); return `<option value="${k}">${y} ${b}</option>`; }).join("");
+  $("#go").onclick = run; $("#q").onkeydown = e => { if (e.key === "Enter") run(); };
+  $("#basis").onchange = run; $("#inItems").onchange = run; $("#inText").onchange = run;
+  $("#dl").onclick = download;
+  run();
+})().catch(e => $("#kpis").innerHTML = `<div class="kpi">${esc(e.message)}</div>`);
+
+function run() {
+  const words = $("#q").value.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+  const amt = AMT[$("#basis").value] || {};
+  RESULT = PRJ.filter(p => amt[p.id] > 0).map(p => {
+    const d = DESC[p.id] || {}, it = ITEMS[p.id] || [];
+    const hay = [p["세부사업"], $("#inItems").checked ? it.join(" ") : "", $("#inText").checked ? (d["사업목적"] || "") + " " + (d["사업내용"] || "") : ""].join(" ");
+    const hit = words.filter(w => hay.includes(w));
+    return hit.length ? { ...p, amt: amt[p.id], hit: hit.join(", "), ben: d["수혜자"] || "" } : null;
+  }).filter(Boolean);
+  render();
+}
+
+function render() {
+  const tot = RESULT.reduce((s, r) => s + r.amt, 0), all = Object.values(AMT[$("#basis").value] || {}).reduce((s, v) => s + v, 0);
+  const byMin = {}; RESULT.forEach(r => byMin[r["부처"]] = (byMin[r["부처"]] || 0) + r.amt);
+  const mins = Object.entries(byMin).sort((a, b) => b[1] - a[1]);
+  $("#kpis").innerHTML = [
+    ["찾은 세부사업", RESULT.length.toLocaleString() + "개"], ["합계", fmt(tot)],
+    ["전체 대비", (all ? tot / all * 100 : 0).toFixed(2) + "%"], ["관련 부처", mins.length + "곳"],
+  ].map(([k, v]) => `<div class="kpi"><span class="sub">${k}</span><b>${v}</b></div>`).join("");
+
+  // 부처별 가로 막대 (인라인 SVG, 라이브러리 없음)
+  const top = mins.slice(0, 15), W = 900, row = 26, L = 200, max = top[0] ? top[0][1] : 1;
+  $("#chart").innerHTML = top.length ? `<svg viewBox="0 0 ${W} ${top.length * row + 8}" role="img" aria-label="부처별 금액">` + top.map(([m, v], i) => {
+    const w = Math.max(2, (W - L - 90) * v / max), y = i * row + 4;
+    return `<g><title>${esc(m)}: ${fmt(v)}</title><rect x="0" y="${y}" width="${W}" height="${row}" fill="transparent"/>
+      <text x="${L - 8}" y="${y + 17}" text-anchor="end" fill="#e8ecf2" font-size="13">${esc(m.length > 14 ? m.slice(0, 13) + "…" : m)}</text>
+      <rect class="m" x="${L}" y="${y + 5}" width="${w}" height="${row - 10}" rx="4"/>
+      <text x="${L + w + 6}" y="${y + 17}" fill="#9aa1ad" font-size="12.5">${fmt(v)}</text></g>`;
+  }).join("") + "</svg>" : '<div class="sub">결과가 없습니다.</div>';
+
+  const cols = [["부처", "부처"], ["회계기금", "회계기금"], ["세부사업", "세부사업"], ["hit", "맞은 키워드"], ["ben", "수혜자"], ["amt", "금액(억원)"]];
+  const rows = [...RESULT].sort((a, b) => (a[sortKey] > b[sortKey] ? 1 : a[sortKey] < b[sortKey] ? -1 : 0) * sortDir).slice(0, 1000);
+  $("#tbl").innerHTML = `<thead><tr>${cols.map(([k, t]) => `<th data-k="${k}">${t}${k === sortKey ? (sortDir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead><tbody>` +
+    rows.map(r => `<tr><td>${esc(r["부처"])}</td><td>${esc(r["회계기금"])}</td><td>${esc(r["세부사업"])}<div class="sub">${esc(r.id)}</div></td><td class="hit">${esc(r.hit)}</td><td class="sub">${esc(r.ben.slice(0, 60))}</td><td class="n">${Math.round(r.amt).toLocaleString()}</td></tr>`).join("") + "</tbody>";
+  $("#tbl").querySelectorAll("th").forEach(th => th.onclick = () => { const k = th.dataset.k; sortDir = k === sortKey ? -sortDir : (k === "amt" ? -1 : 1); sortKey = k; render(); });
+}
+
+function download() {
+  const h = ["id", "부처", "회계기금", "분야", "프로그램", "단위사업", "세부사업", "맞은키워드", "금액_억원"];
+  const q = v => /[",\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : v;
+  const csv = "\uFEFF" + [h.join(","), ...RESULT.map(r => [r.id, r["부처"], r["회계기금"], r["분야"], r["프로그램"], r["단위사업"], r["세부사업"], r.hit, r.amt].map(q).join(","))].join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  a.download = "예산분석_" + $("#basis").value.replace("|", "_") + ".csv"; a.click();
+}
+</script>
+</body>
+</html>
