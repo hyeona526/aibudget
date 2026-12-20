@@ -1,1 +1,401 @@
-<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=starter/"><title>AIBudgetCopy</title></head><body><a href="starter/">예산 분석 스타터로 이동</a></body></html>
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIBudgetCopy · 대한민국 세부사업 예산 분석용 공개 데이터</title>
+<meta name="description" content="열린재정·세부사업설명자료·성과보고서를 세부사업 ID 하나로 이은 분석용 CSV 모음">
+<style>
+  :root {
+    --bg:#0a0c10; --card:#0e1217; --card2:#121821; --line:#1f2630; --ink:#e8ecf2; --sub:#9aa1ad; --dim:#6b7380;
+    --acc:#338ced; --gold:#f2c14e;
+    --c-api:#338ced; --c-stat:#2fb7a6; --c-desc:#f2994a; --c-perf:#b67cf0;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif; word-break:keep-all; overflow-wrap:break-word; }
+  main { max-width:1180px; margin:0 auto; padding:32px 18px 64px; }
+  a { color:#8cc0ff; }
+  code { font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; background:#151b24; border:1px solid var(--line); border-radius:5px; padding:1px 5px; }
+
+  /* ── 머리 ── */
+  .eyebrow { color:var(--gold); font-size:12.5px; font-weight:700; letter-spacing:.06em; }
+  h1 { font-size:30px; line-height:1.25; margin:6px 0 8px; letter-spacing:-.015em; }
+  .lead { color:var(--sub); max-width:760px; margin:0; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+  .chip { display:inline-flex; align-items:center; gap:6px; min-height:32px; padding:0 12px; border:1px solid var(--line); border-radius:999px; background:var(--card); font-size:13px; color:var(--sub); }
+  .chip b { color:var(--ink); font-weight:700; }
+  .warn { margin-top:16px; padding:10px 14px; border-left:3px solid var(--gold); background:#15130b; color:#d9cfa8; font-size:13.5px; border-radius:0 8px 8px 0; max-width:860px; }
+
+  section { margin-top:44px; }
+  h2 { font-size:19px; margin:0 0 4px; letter-spacing:-.01em; }
+  .h2sub { color:var(--sub); font-size:13.5px; margin:0 0 16px; }
+
+  /* ── 다이어그램 ── */
+  .flow { position:relative; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.9fr); gap:56px; padding:22px; background:var(--card); border:1px solid var(--line); border-radius:16px; }
+  .flow svg.wires { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; overflow:visible; }
+  .col { position:relative; display:flex; flex-direction:column; gap:12px; z-index:1; }
+  .colhead { font-size:12px; font-weight:700; color:var(--dim); letter-spacing:.08em; text-transform:uppercase; margin-bottom:2px; }
+  .src { background:var(--card2); border:1px solid var(--line); border-left:4px solid var(--c); border-radius:12px; padding:12px 14px; }
+  .src h3 { margin:0; font-size:15px; }
+  .src p { margin:4px 0 8px; color:var(--sub); font-size:13px; line-height:1.5; }
+  .when { display:inline-flex; gap:6px; align-items:center; font-size:12.5px; color:var(--ink); background:#0b0f14; border:1px solid var(--line); border-radius:6px; padding:3px 8px; }
+  .when::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--c); }
+  .when + .when { margin-top:6px; }
+  .src .whens { display:flex; flex-direction:column; align-items:flex-start; }
+
+  .group { background:#0b0f14; border:1px solid var(--line); border-radius:12px; padding:10px; }
+  .group > .gname { font-size:12.5px; color:var(--sub); margin:0 2px 8px; font-weight:600; }
+  .file { display:block; text-decoration:none; color:inherit; background:var(--card2); border:1px solid var(--line); border-radius:9px; padding:8px 10px; }
+  .file + .file { margin-top:6px; }
+  .file:hover { border-color:#3a4656; }
+  .file .fn { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .file code { background:none; border:none; padding:0; color:#cfe3ff; font-size:12.5px; }
+  .file .rows { color:var(--gold); font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .file .fd { color:var(--sub); font-size:12.5px; line-height:1.45; margin-top:2px; }
+  .file .tags { display:none; gap:4px; margin-top:5px; flex-wrap:wrap; }
+  .tag { font-size:11px; padding:1px 6px; border-radius:4px; color:#0a0c10; font-weight:700; background:var(--c); }
+
+  .hub { background:linear-gradient(180deg,#15202e,#0f151d); border:1px solid #2b3c52; border-radius:14px; padding:16px; text-align:center; }
+  .hub .key { font:700 22px/1.2 ui-monospace,Menlo,monospace; color:var(--gold); }
+  .hub p { margin:6px 0 0; color:var(--sub); font-size:13px; }
+  .use { background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .use h3 { margin:0 0 2px; font-size:14.5px; }
+  .use p { margin:0; color:var(--sub); font-size:13px; }
+  .use a.btn { display:inline-block; margin-top:8px; font-size:13px; font-weight:700; text-decoration:none; color:#fff; background:var(--acc); border-radius:7px; padding:6px 12px; }
+
+  .legend { display:flex; flex-wrap:wrap; gap:14px; margin-top:12px; color:var(--sub); font-size:12.5px; }
+  .legend span { display:inline-flex; align-items:center; gap:6px; }
+  .legend i { width:18px; height:3px; border-radius:2px; background:var(--c); }
+
+  /* ── 기준 시점 ── */
+  .timeline { position:relative; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; padding-top:20px; }
+  .timeline::before { content:""; position:absolute; left:8px; right:8px; top:6px; height:2px; background:var(--line); }
+  .tp { position:relative; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; }
+  .tp::before { content:""; position:absolute; top:-19px; left:14px; width:12px; height:12px; border-radius:50%; background:var(--c); box-shadow:0 0 0 4px var(--bg); }
+  .tp .d { font-weight:800; font-size:15px; font-variant-numeric:tabular-nums; }
+  .tp .w { font-size:12.5px; color:var(--c); font-weight:700; margin-top:2px; }
+  .tp p { margin:4px 0 0; color:var(--sub); font-size:12.5px; line-height:1.5; }
+  .tp.now { border-color:#4a3f1c; background:#14120b; }
+
+  table.cov { width:100%; border-collapse:collapse; font-size:13.5px; margin-top:18px; }
+  table.cov th, table.cov td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  table.cov th { color:var(--sub); font-weight:600; font-size:12.5px; }
+  table.cov td.yr { white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--c); margin-right:6px; vertical-align:1px; }
+  .tw { overflow-x:auto; border:1px solid var(--line); border-radius:12px; background:var(--card); }
+
+  /* ── 복사 박스 ── */
+  .copybox { border:1px solid #2b3c52; background:linear-gradient(180deg,#0f1722,#0c1118); border-radius:16px; padding:22px; }
+  .ways { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:14px; }
+  .way { min-width:0; background:var(--card2); border:1px solid var(--line); border-radius:12px; padding:14px; display:flex; flex-direction:column; }
+  .way .badge { align-self:flex-start; font-size:11.5px; font-weight:800; color:#0a0c10; background:var(--gold); border-radius:5px; padding:1px 7px; }
+  .way .badge.alt { background:#9aa1ad; }
+  .way h3 { margin:8px 0 6px; font-size:15.5px; }
+  .way ol { margin:0; padding-left:20px; color:#cdd3dc; font-size:13.5px; }
+  .way li + li { margin-top:4px; }
+  .way .fit { margin-top:auto; padding-top:10px; color:var(--sub); font-size:12.5px; }
+  pre { margin:8px 0 0; padding:10px 12px; background:#080a0d; border:1px solid var(--line); border-radius:8px; overflow-x:auto; font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color:#cfe3ff; }
+  .after { margin-top:14px; padding:12px 14px; border:1px dashed #2b3c52; border-radius:12px; font-size:13.5px; color:#cdd3dc; }
+  .after b { color:var(--ink); }
+  .after code { word-break:break-all; }
+
+  footer { margin-top:48px; padding-top:18px; border-top:1px solid var(--line); display:flex; flex-wrap:wrap; align-items:center; gap:12px; color:var(--sub); font-size:12px; }
+  footer .fn { color:#fff; }
+
+  @media (max-width: 900px) {
+    .flow { grid-template-columns:1fr; gap:18px; padding:14px; }
+    .flow svg.wires { display:none; }
+    .file .tags { display:flex; }
+    .col.mid::before, .col.out::before { content:"↓"; display:block; text-align:center; color:var(--dim); font-size:20px; line-height:1; margin:-6px 0 4px; }
+    .timeline { grid-template-columns:1fr; padding-top:0; padding-left:22px; }
+    .timeline::before { left:5px; right:auto; top:8px; bottom:8px; width:2px; height:auto; }
+    .tp::before { top:14px; left:-23px; }
+    .ways { grid-template-columns:1fr; }
+    h1 { font-size:25px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">AIBUDGETCOPY · v2027.1</div>
+  <h1>대한민국 세부사업 예산 분석용 공개 데이터</h1>
+  <p class="lead">흩어져 있는 <b>열린재정 예산·결산</b>, 부처별 <b>세부사업설명자료</b>, <b>성과보고서</b>를 세부사업 ID 하나로 이어 CSV로 모았습니다. 앱 없이 데이터만 있으니 엑셀·파이썬·웹페이지 어디서든 바로 분석에 쓸 수 있습니다.</p>
+  <div class="chips">
+    <span class="chip">세부사업 <b>11,912</b>개</span>
+    <span class="chip">부처 <b>72</b>곳</span>
+    <span class="chip">예산 <b>2024~2027</b> 정부안·국회확정</span>
+    <span class="chip">결산 <b>2023~2025</b></span>
+    <span class="chip">CSV <b>10</b>종 + 설명자료 전문</span>
+    <span class="chip">내보낸 날 <b>2026-12-19</b></span>
+  </div>
+  <div class="warn">⚠️ 공개자료를 가공한 <b>비공식 데이터</b>입니다. 추출·매칭 과정에서 오류가 있을 수 있으니, 보고서·기사에 쓸 때는 원출처와 기준일을 꼭 확인하세요.</div>
+
+  <!-- ───────── 1. 다이어그램 ───────── -->
+  <section>
+    <h2>어디서 가져와 무엇을 모았나</h2>
+    <p class="h2sub">왼쪽 원출처 → 가운데 CSV 파일 → 오른쪽 세부사업 ID로 이어 분석. 파일을 누르면 열 설명(DATA.md)으로 갑니다.</p>
+
+    <div class="flow" id="flow">
+      <svg class="wires" id="wires" aria-hidden="true"></svg>
+
+      <!-- 원출처 -->
+      <div class="col src-col">
+        <div class="colhead">① 원출처</div>
+        <div class="src" id="s-api" style="--c:var(--c-api)">
+          <h3>열린재정 Open API</h3>
+          <p>기획예산처 열린재정의 총지출 예산(TotalExpenditure5)과 세출·지출 결산(ExpendituresSettlement)</p>
+          <div class="whens"><span class="when">예산 수집 2026-11-03</span><span class="when">결산 2023~2025회계연도</span></div>
+        </div>
+        <div class="src" id="s-stat" style="--c:var(--c-stat)">
+          <h3>열린재정 재정상세통계</h3>
+          <p>세부사업 예산편성현황(총지출) — 2027년 국회확정 예산</p>
+          <div class="whens"><span class="when">수집 2026-12-11 (국회 확정 후)</span></div>
+        </div>
+        <div class="src" id="s-desc" style="--c:var(--c-desc)">
+          <h3>2027 세부사업설명자료</h3>
+          <p>각 부처가 2027년 예산안과 함께 국회에 낸 사업설명자료(PDF)에서 표·본문 추출</p>
+          <div class="whens"><span class="when">2026년 9월 국회 제출본 (정부안 기준)</span></div>
+        </div>
+        <div class="src" id="s-perf" style="--c:var(--c-perf)">
+          <h3>2025회계연도 성과보고서</h3>
+          <p>각 부처 성과보고서(PDF)의 집행 실적·성과지표·목표 변경 표 추출</p>
+          <div class="whens"><span class="when">2026년 국회 제출본</span></div>
+        </div>
+      </div>
+
+      <!-- 파일 -->
+      <div class="col mid">
+        <div class="colhead">② 모아 놓은 데이터 (<code>data/</code>)</div>
+
+        <div class="group">
+          <div class="gname">예산 · 사업 분류</div>
+          <a class="file" id="f-projects" data-from="s-api" href="https://github.com/lloydknam/AIBudgetCopy/blob/main/DATA.md#projectscsv--세부사업-목록">
+            <div class="fn"><code>projects.csv</code><span class="rows">11,912행</span></div>
+            <div class="fd">세부사업 목록 — 부처·회계기금·분야·부문·프로그램·단위사업</div>
+            <div class="tags"><span class="tag" style="--c:var(--c-api)">Open API</span></div>
+          </a>
+          <a class="file" id="f-budget" data-from="s-api s-stat" href="https://github.com/lloydknam/AIBudgetCopy/blob/main/DATA.md#budgetcsv--세부사업-예산-억원">
+            <div class="fn"><code>budget.csv</code><span class="rows">68,988행 · 억원</span></div>
+            <div class="fd">세부사업 예산 2024~2027, 정부안·국회확정 (긴 표)</div>
+            <div class="tags"><span class="tag" style="--c:var(--c-api)">Open API</span><span class="tag" style="--c:var(--c-stat)">재정상세통계</span></div>
+          </a>
+        </div>
+
+        <div class="group">
+          <div class="gname">결산</div>
+          <a class="file" id="f-settle" data-from="s-api" href="https://github.com/lloydknam/AIBudgetCopy/blob/main/DATA.md#settlement_unitcsv--단위사업-결산-억원">
+            <div class="fn"><code>settlement_unit.csv</code><span class="rows">8,316행 · 억원</span></div>
+            <div class="fd">단위사업 결산 2023~2025 — 예산현액·지출·이월·불용·집행률</div>
+            <div class="tags"><span class="tag" style="--c:var(--c-api)">Open API</span></div>
+          </a>
+        </div>
+
+        <div class="group">
+          <div class="gname">세부사업설명자료</div>
+          <a class="file" id="f-dsum" data-from="s-desc" href="https://github.com/lloydknam/AIBudgetCopy/blob/main/DATA.md#desc_summarycsv--2027-세부사업설명자료-요약">
+            <div class="fn"><code>desc_summary.csv</code><span class="rows">8,333행 · 백만원</span></div>
+            <div class="fd">지원형태·국고보조율·수혜자·사업목적·사업내용, 2025결산~2027정부안</div>
+            <div class="tags"><span class="tag" style="--c:var(--c-desc)">설명자료</span></div>
+          </a>
+          <a class="file" id="f-ditems" data-from="s-desc" href="https://github.com/lloydknam/AIBudgetCopy/blob/main/DATA.md#desc_itemscsv--내역사업-백만원">
+            <div class="fn"><code>desc_items.csv</code><span class="rows">28,305행 · 백만원</span></div>
+            <div class="fd">내역사업별 예산 (2026 예산, 2027 정부안)</div>
+            <div class="tags"><span class="tag" style="--c:var(--c-desc)">설명자료</span></div>
+          </a>
+          <a class="file" id="f-dtext" data-from="s-desc" href="https://github.com/lloydknam/AIBudgetCopy/blob/main/DATA.md#desc_textjsonlgz--설명자료-전문">
+            <div class="fn"><code>desc_text.jsonl.gz</code><span class="rows">8,333건</span></div>
+            <div class="fd">설명자료 전문 텍스트 — 산출근거·추진경과 키워드 검색용</div>
+            <div class="tags"><span class="tag" style="--c:var(--c-desc)">설명자료</span></div>
+          </a>
+        </div>
+
+        <div class="group">
+          <div class="gname">성과보고서 (<code>perf_*.csv</code>)</div>
+          <a class="file" id="f-pexec" data-from="s-perf" href="https://github.com/lloydknam/AIBudgetCopy/blob/main/DATA.md#perf_csv--2025회계연도-성과보고서-전-부처">
+            <div class="fn"><code>perf_execution.csv</code><span class="rows">17,869행 · 백만원</span></div>
+            <div class="fd">세부사업 예산·이월·이전용·예산현액·결산·집행률 (2023~2025)</div>
+            <div class="tags"><span class="tag" style="--c:var(--c-perf)">성과보고서</span></div>
+          </a>
+          <a class="file" id="f-pind" data-from="s-perf" href="https://github.com/lloydknam/AIBudgetCopy/blob/main/DATA.md#perf_csv--2025회계연도-성과보고서-전-부처">
+            <div class="fn"><code>perf_project · program · body_indicators</code><span class="rows">9,699행</span></div>
+            <div class="fd">세부사업·프로그램·본문 성과지표 — 측정방법·목표·실적·달성률</div>
+            <div class="tags"><span class="tag" style="--c:var(--c-perf)">성과보고서</span></div>
+          </a>
+          <a class="file" id="f-pchg" data-from="s-perf" href="https://github.com/lloydknam/AIBudgetCopy/blob/main/DATA.md#perf_csv--2025회계연도-성과보고서-전-부처">
+            <div class="fn"><code>perf_target_changes.csv</code><span class="rows">2,469행</span></div>
+            <div class="fd">성과지표·목표 변경 내역과 수정 사유</div>
+            <div class="tags"><span class="tag" style="--c:var(--c-perf)">성과보고서</span></div>
+          </a>
+        </div>
+      </div>
+
+      <!-- 연결·활용 -->
+      <div class="col out">
+        <div class="colhead">③ 하나로 이어 분석</div>
+        <div class="hub" id="hub">
+          <div class="key">id = B00230</div>
+          <p>모든 세부사업 표를 잇는 열쇠.<br>결산은 (부처·프로그램·단위사업)으로,<br>성과보고서는 기관명+사업명으로 붙임</p>
+        </div>
+        <div class="use">
+          <h3>예산 분석 스타터</h3>
+          <p>키워드로 사업을 골라 합계·부처별 구성·목록을 보는 기본 페이지. 고쳐서 나만의 분석 페이지로.</p>
+          <a class="btn" href="starter/">스타터 열기 →</a>
+        </div>
+        <div class="use">
+          <h3>예시: TVET 예산 지도</h3>
+          <p>이 데이터로 만든 직업교육훈련 예산 분석 페이지</p>
+          <a class="btn" href="https://lloydknam.github.io/AIBudget/lab/TVET/" style="background:#1d2633">예시 보기 →</a>
+        </div>
+        <div class="use">
+          <h3>엑셀 · 파이썬</h3>
+          <p>CSV는 UTF-8(BOM)이라 엑셀에서 바로 열립니다. 열 설명은 <a href="https://github.com/lloydknam/AIBudgetCopy/blob/main/DATA.md">DATA.md</a></p>
+        </div>
+      </div>
+    </div>
+
+    <div class="legend">
+      <span style="--c:var(--c-api)"><i></i>열린재정 Open API</span>
+      <span style="--c:var(--c-stat)"><i></i>열린재정 재정상세통계</span>
+      <span style="--c:var(--c-desc)"><i></i>세부사업설명자료</span>
+      <span style="--c:var(--c-perf)"><i></i>성과보고서</span>
+    </div>
+  </section>
+
+  <!-- ───────── 2. 기준 시점 ───────── -->
+  <section>
+    <h2>데이터 기준 시점</h2>
+    <p class="h2sub">언제 열린재정과 각 부처 자료를 가져왔는지 순서대로 적었습니다. 이 시점 이후 바뀐 내용은 반영돼 있지 않습니다.</p>
+
+    <div class="timeline">
+      <div class="tp" style="--c:var(--c-api)">
+        <div class="d">2023~2025</div><div class="w">결산 (회계연도)</div>
+        <p>열린재정 Open API 세출·지출 결산. 예치금·여유자금운용 제외</p>
+      </div>
+      <div class="tp" style="--c:var(--c-perf)">
+        <div class="d">2026년</div><div class="w">성과보고서</div>
+        <p>2025회계연도 각 부처 성과보고서, 국회 제출본</p>
+      </div>
+      <div class="tp" style="--c:var(--c-desc)">
+        <div class="d">2026-09</div><div class="w">세부사업설명자료</div>
+        <p>2027년 예산안과 함께 국회에 낸 정부안 기준 자료</p>
+      </div>
+      <div class="tp" style="--c:var(--c-api)">
+        <div class="d">2026-11-03</div><div class="w">열린재정 Open API 예산</div>
+        <p>2024~2027 정부안, 2024~2026 국회확정 (총지출)</p>
+      </div>
+      <div class="tp" style="--c:var(--c-stat)">
+        <div class="d">2026-12-11</div><div class="w">열린재정 재정상세통계</div>
+        <p>2027년 국회확정 세부사업 예산 (총지출 825.0조)</p>
+      </div>
+      <div class="tp now" style="--c:var(--gold)">
+        <div class="d">2026-12-19</div><div class="w">v2027.1 내보냄</div>
+        <p>설명자료는 2027년 1월 확정예산 기준으로 갱신 예정</p>
+      </div>
+    </div>
+
+    <div class="tw" style="margin-top:18px">
+      <table class="cov">
+        <thead><tr><th>파일</th><th>원출처</th><th>담긴 기간</th><th>가져온 시점</th><th>단위</th></tr></thead>
+        <tbody>
+          <tr><td><code>budget.csv</code> 정부안·국회확정</td><td><span class="dot" style="--c:var(--c-api)"></span>열린재정 Open API</td><td class="yr">2024~2027 정부안<br>2024~2026 국회확정</td><td class="yr">2026-11-03</td><td>억원</td></tr>
+          <tr><td><code>budget.csv</code> 2027 국회확정</td><td><span class="dot" style="--c:var(--c-stat)"></span>열린재정 재정상세통계</td><td class="yr">2027</td><td class="yr">2026-12-11</td><td>억원</td></tr>
+          <tr><td><code>projects.csv</code></td><td><span class="dot" style="--c:var(--c-api)"></span>열린재정 분류 체계</td><td class="yr">2024~2027 사업 전체</td><td class="yr">예산과 함께</td><td>–</td></tr>
+          <tr><td><code>settlement_unit.csv</code></td><td><span class="dot" style="--c:var(--c-api)"></span>열린재정 Open API</td><td class="yr">2023~2025 결산</td><td class="yr">결산 확정치</td><td>억원</td></tr>
+          <tr><td><code>desc_*</code></td><td><span class="dot" style="--c:var(--c-desc)"></span>2027 세부사업설명자료</td><td class="yr">2025 결산~2027 정부안</td><td class="yr">2026-09 제출본</td><td>백만원</td></tr>
+          <tr><td><code>perf_*</code></td><td><span class="dot" style="--c:var(--c-perf)"></span>2025회계연도 성과보고서</td><td class="yr">2023~2025</td><td class="yr">2026년 제출본</td><td>백만원</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ───────── 3. 통째로 복사하기 ───────── -->
+  <section>
+    <div class="copybox">
+      <h2>📦 이 레포를 통째로 내 레포로 복사하는 법</h2>
+      <p class="h2sub" style="margin:0">데이터·스타터·이 소개 페이지까지 그대로 내 GitHub 계정으로 가져갑니다. GitHub 계정만 있으면 됩니다.</p>
+
+      <div class="ways">
+        <div class="way">
+          <span class="badge">가장 쉬움</span>
+          <h3>Fork</h3>
+          <ol>
+            <li><a href="https://github.com/lloydknam/AIBudgetCopy">레포 페이지</a> 오른쪽 위 <b>Fork</b></li>
+            <li>이름을 정하고 <b>Create fork</b></li>
+          </ol>
+          <div class="fit">원본이 새 버전으로 갱신되면 내 레포에서 <b>Sync fork</b> 버튼 하나로 받아올 수 있습니다.</div>
+        </div>
+        <div class="way">
+          <span class="badge alt">깨끗한 새 레포</span>
+          <h3>Use this template</h3>
+          <ol>
+            <li>레포 페이지 오른쪽 위 <b>Use this template</b></li>
+            <li><b>Create a new repository</b> → 이름 입력 → 만들기</li>
+          </ol>
+          <div class="fit">커밋 기록 없이 내 것으로 새로 시작합니다. 원본과의 연결은 끊깁니다.</div>
+        </div>
+        <div class="way">
+          <span class="badge alt">내 컴퓨터로</span>
+          <h3>ZIP 또는 git clone</h3>
+          <ol>
+            <li>레포 페이지 초록 <b>Code</b> → <b>Download ZIP</b></li>
+            <li>또는 터미널에서:</li>
+          </ol>
+<pre>git clone https://github.com/lloydknam/AIBudgetCopy.git</pre>
+          <div class="fit">엑셀·파이썬으로 바로 분석할 때. 용량 약 40MB.</div>
+        </div>
+      </div>
+
+      <div class="after">
+        <b>복사한 뒤 내 페이지로 띄우기</b> — 내 레포 <b>Settings → Pages</b> → Branch <code>main</code> / <code>/(root)</code> → <b>Save</b>.
+        1~2분 뒤 <code>https://&lt;내아이디&gt;.github.io/&lt;레포이름&gt;/</code> 에 이 페이지가, <code>…/starter/</code> 에 스타터가 열립니다.
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <a href="https://github.com/lloydknam" target="_blank" rel="noopener"><img src="starter/lockup-dark.svg" alt="Lloyd's Balcony Lab · with claude · GitHub(@lloydknam)" height="30"></a>
+    <span class="fn">*Still experimenting</span>
+    <span style="margin-left:auto">데이터 CC BY 4.0 · 코드 MIT · 출처: 열린재정, 각 부처 세부사업설명자료·성과보고서</span>
+  </footer>
+</main>
+
+<script>
+// 원출처 카드 → 파일 카드, 파일 카드 → id 허브를 곡선으로 잇는다 (넓은 화면에서만)
+(function () {
+  const flow = document.getElementById("flow"), svg = document.getElementById("wires");
+  const NS = "http://www.w3.org/2000/svg";
+  const color = { "s-api": "var(--c-api)", "s-stat": "var(--c-stat)", "s-desc": "var(--c-desc)", "s-perf": "var(--c-perf)" };
+  function box(el) {
+    const a = el.getBoundingClientRect(), f = flow.getBoundingClientRect();
+    return { l: a.left - f.left, r: a.right - f.left, t: a.top - f.top, b: a.bottom - f.top, cy: (a.top + a.bottom) / 2 - f.top };
+  }
+  function curve(x1, y1, x2, y2, stroke, w, op) {
+    const p = document.createElementNS(NS, "path"), dx = (x2 - x1) / 2;
+    p.setAttribute("d", `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`);
+    p.setAttribute("fill", "none"); p.setAttribute("stroke", stroke);
+    p.setAttribute("stroke-width", w); p.setAttribute("stroke-opacity", op);
+    svg.appendChild(p);
+  }
+  function draw() {
+    svg.innerHTML = "";
+    if (getComputedStyle(svg).display === "none") return;
+    const hub = box(document.getElementById("hub"));
+    document.querySelectorAll(".file[data-from]").forEach(f => {
+      const fb = box(f);
+      const srcs = f.dataset.from.split(" ");
+      srcs.forEach((s, i) => {
+        const sb = box(document.getElementById(s));
+        const off = srcs.length > 1 ? (i - (srcs.length - 1) / 2) * 8 : 0;
+        curve(sb.r, sb.cy, fb.l, fb.cy + off, color[s], 2, .75);
+      });
+      curve(fb.r, fb.cy, hub.l, hub.cy, "#5b6b80", 1.2, .45);
+    });
+  }
+  addEventListener("resize", () => requestAnimationFrame(draw));
+  if (document.fonts) document.fonts.ready.then(draw);
+  addEventListener("load", draw);
+  draw();
+})();
+</script>
+</body>
+</html>
