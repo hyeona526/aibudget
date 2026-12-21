@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>직업훈련·평생교육·기술교육 예산 지도 · aibudget</title>
+<meta name="description" content="전 부처의 직업훈련·평생교육·기술교육 관련 세부사업을 모아 분류·부처·추이·증감·대상·집행·성과로 나눠 본 분석 페이지">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg:#0a0c10; --card:#0e1217; --card2:#121821; --line:#1f2630; --grid:#1a212b; --ink:#e8ecf2; --sub:#9aa1ad; --dim:#6b7380;
+    --acc:#338ced; --up:#338ced; --down:#eb6263; --mid:#383838;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263;
+    --q0:#121821; --q1:#0f4a96; --q2:#1b64be; --q3:#257de0; --q4:#519ced; --q5:#9dc8f7;
+    --qt1:#e8ecf2; --qt2:#ffffff; --qt3:#ffffff; --qt4:#0a0c10; --qt5:#0a0c10;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:where(:not([data-theme="dark"])) {
+      color-scheme: light;
+      --bg:#f6f7f9; --card:#ffffff; --card2:#f0f2f5; --line:#e1e5ea; --grid:#eceff3; --ink:#191919; --sub:#5d6470; --dim:#8a919c;
+      --acc:#257de0; --up:#257de0; --down:#ec4647; --mid:#efefef;
+      --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17; --s7:#6a4ce2; --s8:#ec4647;
+      --q0:#f0f2f5; --q1:#cce3fd; --q2:#9dc8f7; --q3:#6aabf1; --q4:#338ced; --q5:#1b64be;
+      --qt1:#191919; --qt2:#191919; --qt3:#191919; --qt4:#ffffff; --qt5:#ffffff;
+    }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif; }
+  main { max-width:1160px; margin:0 auto; padding:30px 18px 70px; }
+  h1 { font-size:28px; margin:0 0 6px; letter-spacing:-.02em; }
+  h2 { font-size:18px; margin:0 0 4px; letter-spacing:-.01em; }
+  .lead { color:var(--sub); font-size:14px; max-width:820px; }
+  .sub { color:var(--sub); font-size:13px; }
+  .dim { color:var(--dim); font-size:12.5px; }
+  a { color:var(--acc); }
+  .bar { position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; margin:18px 0 6px; padding:10px 12px; background:color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter:blur(6px); border:1px solid var(--line); border-radius:12px; }
+  .bar label { font-size:13px; color:var(--sub); display:flex; gap:6px; align-items:center; }
+  select, input[type=search], button { min-height:36px; padding:0 10px; border-radius:8px; border:1px solid var(--line); background:var(--card2); color:var(--ink); font:inherit; font-size:14px; }
+  button { cursor:pointer; }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .seg button { border:0; border-radius:0; background:transparent; color:var(--sub); }
+  .seg button[aria-pressed=true] { background:var(--acc); color:#fff; font-weight:700; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 0; }
+  .chip { display:inline-flex; align-items:center; gap:6px; min-height:30px; padding:0 10px; border-radius:999px; border:1px solid var(--line); background:var(--card); font-size:13px; color:var(--ink); }
+  .chip[aria-pressed=false] { opacity:.45; }
+  .chip .sw { width:10px; height:10px; border-radius:3px; flex:none; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:10px; margin-top:14px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .kpi .k { font-size:12.5px; color:var(--sub); }
+  .kpi .v { display:block; font-size:24px; font-weight:700; letter-spacing:-.01em; font-variant-numeric:tabular-nums; }
+  .kpi .d { font-size:12.5px; color:var(--sub); }
+  section { margin-top:34px; }
+  .sh { display:flex; justify-content:space-between; align-items:flex-end; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr)); gap:12px; }
+  .chart svg { display:block; width:100%; height:auto; overflow:visible; }
+  .chart text { fill:var(--ink); font-size:12.5px; }
+  .chart .ax { fill:var(--sub); font-size:12px; }
+  .chart .gl { stroke:var(--grid); stroke-width:1; }
+  .chart .hit { fill:transparent; cursor:default; }
+  .chart g.row:hover .hit { fill:color-mix(in srgb, var(--ink) 5%, transparent); }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:12.5px; color:var(--sub); margin:2px 0 8px; }
+  .legend span { display:inline-flex; align-items:center; gap:6px; }
+  .legend i { width:10px; height:10px; border-radius:3px; display:inline-block; }
+  .insight { margin:10px 0 0; padding:10px 12px; border-left:3px solid var(--acc); background:var(--card2); border-radius:0 8px 8px 0; font-size:13.5px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { padding:7px 8px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+  th { color:var(--sub); font-weight:600; white-space:nowrap; background:var(--card); position:sticky; top:0; }
+  th.s { cursor:pointer; } th.s:hover { color:var(--ink); }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .tw { max-height:520px; overflow:auto; border:1px solid var(--line); border-radius:12px; background:var(--card); }
+  .tag { display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--sub); white-space:nowrap; }
+  .tag i { width:8px; height:8px; border-radius:2px; display:inline-block; }
+  .pill { font-size:11px; padding:1px 6px; border-radius:6px; border:1px solid var(--line); color:var(--sub); margin-left:4px; white-space:nowrap; }
+  .pos { color:var(--up); } .neg { color:var(--down); }
+  tr.det td { background:var(--card2); color:var(--sub); font-size:12.5px; }
+  tr.main { cursor:pointer; } tr.main:hover td { background:var(--card2); }
+  .heat td.n { color:var(--ink); }
+  .tools { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px; }
+  .tools input[type=search] { flex:1 1 260px; }
+  #tip { position:fixed; pointer-events:none; z-index:50; background:var(--card2); color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:12.5px; line-height:1.5; box-shadow:0 6px 20px rgba(0,0,0,.25); max-width:320px; display:none; }
+  #tip b { font-variant-numeric:tabular-nums; }
+  details.tv { margin-top:8px; } details.tv summary { cursor:pointer; color:var(--sub); font-size:12.5px; }
+  .method { font-size:13.5px; color:var(--sub); } .method li { margin:4px 0; } .method b { color:var(--ink); }
+  footer { margin-top:40px; color:var(--dim); font-size:12px; }
+  @media (max-width:640px) { h1 { font-size:23px; } .kpi .v { font-size:20px; } .bar { position:static; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>직업훈련·평생교육·기술교육 예산 지도</h1>
+  <p class="lead">전 부처의 세부사업 가운데 <b>직업훈련, 평생교육, 직업계고·전문대·폴리텍 같은 기술교육, 분야별 직무·기능인력 양성</b>과 관련된 사업을 찾아 모았습니다. 분류·부처·연도별 추이·증감·대상·집행·성과를 차례로 봅니다. 첨단분야 인재양성과 대학 산학협력·지역인재(RISE) 사업은 범위가 넓어 <b>확장 범위</b>로 따로 두었습니다.</p>
+  <p class="dim" id="asof"></p>
+
+  <div class="bar" role="group" aria-label="보기 설정">
+    <label>기준 <select id="basis" aria-label="연도와 기준"></select></label>
+    <span class="seg" role="group" aria-label="범위">
+      <button type="button" data-scope="core" aria-pressed="true">핵심</button>
+      <button type="button" data-scope="all" aria-pressed="false">핵심 + 확장</button>
+    </span>
+    <label>부처 <select id="minSel" aria-label="부처"><option value="">전체 부처</option></select></label>
+    <button type="button" id="reset">초기화</button>
+  </div>
+  <div class="chips" id="chips" aria-label="분류 켜고 끄기"></div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <section>
+    <div class="sh"><div><h2>① 무엇에 쓰나 — 분류별 구성</h2><div class="sub">선택한 기준의 분류별 금액과 비중</div></div></div>
+    <div class="card chart" id="catChart"></div>
+    <p class="insight" id="catInsight"></p>
+  </section>
+
+  <section>
+    <div class="sh"><div><h2>② 어떻게 변했나 — 2024~2027 추이</h2><div class="sub">국회확정 기준(2027은 국회확정). 선에 마우스를 올리면 연도별 값이 보입니다.</div></div></div>
+    <div class="card chart"><div class="legend" id="trendLegend"></div><div id="trendChart"></div>
+      <details class="tv"><summary>표로 보기</summary><div id="trendTable"></div></details></div>
+    <p class="insight" id="trendInsight"></p>
+  </section>
+
+  <section>
+    <div class="sh"><div><h2>③ 누가 하나 — 부처별</h2><div class="sub">부처별 합계를 분류로 나눠 쌓았습니다 (상위 15곳)</div></div></div>
+    <div class="card chart"><div class="legend" id="minLegend"></div><div id="minChart"></div></div>
+    <div class="card" style="margin-top:12px"><div class="sub" style="margin-bottom:6px">부처 × 분류 (억원, 진할수록 큼)</div><div class="tw" style="max-height:420px"><table class="heat" id="heat"></table></div></div>
+  </section>
+
+  <section>
+    <div class="sh"><div><h2>④ 어디가 늘고 줄었나 — 전년 대비 증감</h2><div class="sub" id="chgSub"></div></div></div>
+    <div class="grid2">
+      <div class="card chart"><div class="sub">증가 상위 10</div><div id="upChart"></div></div>
+      <div class="card chart"><div class="sub">감소 상위 10</div><div id="downChart"></div></div>
+    </div>
+    <div class="grid2" style="margin-top:12px">
+      <div class="card"><div class="sub" style="margin-bottom:6px">새로 생긴 사업 (전년 금액 없음)</div><div class="tw" style="max-height:300px"><table id="newTbl"></table></div></div>
+      <div class="card"><div class="sub" style="margin-bottom:6px">없어진 사업 (올해 금액 없음, 전년엔 있음)</div><div class="tw" style="max-height:300px"><table id="goneTbl"></table></div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sh"><div><h2>⑤ 국회는 무엇을 바꿨나 — 정부안 → 국회확정</h2><div class="sub" id="naSub"></div></div></div>
+    <div class="card"><div class="tw" style="max-height:340px"><table id="naTbl"></table></div></div>
+  </section>
+
+  <section>
+    <div class="sh"><div><h2>⑥ 누구를 위한가 — 대상별</h2><div class="sub">세부사업설명자료의 '수혜자'·'사업목적' 문장에 대상 낱말이 들어간 사업 (한 사업이 여러 대상에 겹칠 수 있음)</div></div></div>
+    <div class="card chart" id="tgtChart"></div>
+  </section>
+
+  <section>
+    <div class="sh"><div><h2>⑦ 어떤 방식·돈주머니로 — 지원형태와 회계·기금</h2><div class="sub">지원형태는 2027 세부사업설명자료 기준 (설명자료가 없는 사업은 '정보 없음')</div></div></div>
+    <div class="grid2">
+      <div class="card chart"><div class="sub">지원형태</div><div id="formChart"></div></div>
+      <div class="card chart"><div class="sub">회계·기금</div><div id="acctChart"></div></div>
+    </div>
+    <p class="insight" id="acctInsight"></p>
+  </section>
+
+  <section>
+    <div class="sh"><div><h2>⑧ 제대로 썼나 — 2025년 결산 집행률</h2><div class="sub">2025회계연도 성과보고서의 세부사업 집행 실적이 이어진 사업만 (사업 전체 기준, 백만원 → 억원)</div></div></div>
+    <div class="grid2">
+      <div class="card chart"><div class="sub">집행률 분포 (사업 수)</div><div id="execChart"></div><p class="dim" id="execNote"></p></div>
+      <div class="card"><div class="sub" style="margin-bottom:6px">집행률이 낮은 사업 (95% 미만)</div><div class="tw" style="max-height:300px"><table id="execTbl"></table></div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sh"><div><h2>⑨ 성과는 — 2025년 성과지표 달성률</h2><div class="sub">성과보고서 세부사업 성과지표 중 이 페이지 사업에 이어진 것</div></div></div>
+    <div class="card"><div class="tw" style="max-height:380px"><table id="indTbl"></table></div><p class="dim">* 원문에 달성률이 비어 있어 실적÷목표(하향지표는 목표÷실적)로 계산. 실적이 없으면 '–'.</p></div>
+  </section>
+
+  <section>
+    <div class="sh"><div><h2>⑩ 전체 사업 목록</h2><div class="sub">행을 누르면 사업목적·수혜자·관련 내역이 펼쳐집니다. 머리글을 누르면 정렬됩니다.</div></div></div>
+    <div class="tools"><input type="search" id="q" placeholder="사업명·부처·프로그램·수혜자 검색" aria-label="목록 검색"><button type="button" id="dl">CSV 내려받기</button><span class="dim" id="cnt"></span></div>
+    <div class="tw" style="max-height:640px"><table id="tbl"></table></div>
+  </section>
+
+  <section>
+    <h2>어떻게 골랐나</h2>
+    <ul class="method">
+      <li><b>후보 찾기</b> — 세부사업·단위사업·프로그램 이름, 내역사업 이름, 사업목적에서 직업훈련·직업능력·평생교육·평생학습·직업교육·기술교육·인력양성·인재양성·폴리텍·마이스터·직업계고·전문대·일학습·내일배움·문해·숙련·기능인·훈련 등의 낱말을 찾았습니다(후보 약 700개).</li>
+      <li><b>사람이 고르기</b> — 부처·프로그램 단위로 하나하나 보고 규칙으로 정리했습니다. 공무원·군·경찰·소방 교육훈련, 체육 선수 훈련, 재난 대응 훈련, 실업급여·장학금·연구운영비·초중고 교육처럼 낱말만 겹치는 사업은 뺐습니다. 규칙은 <a href="build.py">build.py</a>에 모두 적혀 있어 고쳐서 다시 만들 수 있습니다.</li>
+      <li><b>일부만 관련된 사업</b>(표시: <span class="pill">일부</span>) — 예: 새일센터, 제대군인 사회복귀지원의 직업교육훈련 내역. 2027 정부안 내역사업 중 관련 내역의 비중을 구해 모든 연도 금액에 곱한 <b>추정치</b>입니다.</li>
+      <li><b>핵심 / 확장</b> — 첨단·디지털 인재양성(R&D 인재양성 포함)과 대학 산학협력·지역인재(RISE 등)는 대학·연구 인력 지원 성격이 섞여 있어 기본 화면에서 빼고 '핵심 + 확장'에서 함께 봅니다.</li>
+      <li><b>기획예산처 소관 사업</b> — 2027년 신설된 <b>미래대응기금 교육·인재계정</b>으로 옮겨진 사업(한국폴리텍대학, 한국기술교육대학교, 지역평생교육 등)입니다. 데이터의 소관 표기를 그대로 따랐고, 2024~2026 금액은 옮기기 전 사업의 금액이 이어져 있습니다.</li>
+      <li><b>단위</b> — 예산은 억원(총지출 기준). 정부안과 국회확정은 섞어 더하지 않습니다. 대학혁신(RISE)은 2024 '지자체-대학 협력기반 지역혁신', 2025~2026 'RISE', 2027 '지역성장 인재양성체계'로 이름과 ID가 바뀌어 각각 따로 잡힙니다.</li>
+    </ul>
+    <p class="dim">⚠️ 공개자료를 가공한 비공식 데이터를 다시 분류한 결과입니다. 분류에는 판단이 들어가 있으니, 보고서·기사 등에 쓸 때는 원출처(열린재정, 각 부처 세부사업설명자료·성과보고서)를 꼭 확인하세요.</p>
+  </section>
+
+  <footer>데이터: <a href="https://github.com/lloydknam/AIBudgetCopy">AIBudgetCopy (lloydknam)</a> · CC BY 4.0 · 원자료: 열린재정, 2027년 예산안 세부사업설명자료, 2025회계연도 성과보고서</footer>
+</main>
+<div id="tip" role="tooltip"></div>
+<script>
+const DATA = /*__DATA__*/null;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const CAT_ORDER = ["train", "vuln", "school", "life", "sector", "infra", "adv", "univ"];
+const COLOR = Object.fromEntries(CAT_ORDER.map((k, i) => [k, `var(--s${i + 1})`]));
+const CAT = DATA.cats, P = DATA.projects;
+const YEARS = [2024, 2025, 2026, 2027];
+const fmt = v => v == null ? "–" : Math.abs(v) >= 10000 ? (v / 10000).toFixed(2) + "조원" : Math.round(v).toLocaleString() + "억원";
+const fmtN = v => v == null ? "–" : (Math.round(v * 10) / 10).toLocaleString();
+const sgn = v => (v > 0 ? "+" : "") + fmt(v);
+const pct = (a, b) => b ? ((a - b) / b * 100) : null;
+const pctS = v => v == null ? "" : (v > 0 ? "+" : "") + v.toFixed(1) + "%";
+
+const S = { key: "2027n", scope: "core", min: "", cats: new Set(CAT_ORDER), sort: "v", dir: -1, q: "", open: new Set() };
+
+// ── 설정 막대
+$("#asof").textContent = `데이터 ${DATA.meta.version} · 내보낸 시각 ${DATA.meta.exported_at.slice(0, 10)} · 사업 ${P.length}개 (핵심·확장 전체)`;
+$("#basis").innerHTML = [...YEARS].reverse().flatMap(y => [[y + "n", y + " 국회확정"], [y + "g", y + " 정부안"]]).map(([k, t]) => `<option value="${k}">${t}</option>`).join("");
+[...new Set(P.map(p => p.min))].sort((a, b) => a.localeCompare(b, "ko")).forEach(m => $("#minSel").insertAdjacentHTML("beforeend", `<option>${esc(m)}</option>`));
+function chips() {
+  $("#chips").innerHTML = CAT_ORDER.filter(k => S.scope === "all" || CAT[k].scope === "핵심").map(k =>
+    `<button type="button" class="chip" data-cat="${k}" aria-pressed="${S.cats.has(k)}"><span class="sw" style="background:${COLOR[k]}"></span>${esc(CAT[k].label)}${CAT[k].scope === "확장" ? '<span class="pill">확장</span>' : ""}</button>`).join("");
+  $("#chips").querySelectorAll(".chip").forEach(b => b.onclick = () => { const k = b.dataset.cat; S.cats.has(k) ? S.cats.delete(k) : S.cats.add(k); render(); });
+}
+$("#basis").onchange = e => { S.key = e.target.value; render(); };
+$("#minSel").onchange = e => { S.min = e.target.value; render(); };
+document.querySelectorAll("[data-scope]").forEach(b => b.onclick = () => { S.scope = b.dataset.scope; document.querySelectorAll("[data-scope]").forEach(x => x.setAttribute("aria-pressed", x === b)); render(); });
+$("#reset").onclick = () => { S.key = "2027n"; S.min = ""; S.cats = new Set(CAT_ORDER); S.q = ""; $("#q").value = ""; $("#basis").value = "2027n"; $("#minSel").value = ""; render(); };
+$("#q").oninput = e => { S.q = e.target.value.trim(); table(); };
+$("#dl").onclick = download;
+
+// ── 공통
+const activeCats = () => CAT_ORDER.filter(k => S.cats.has(k) && (S.scope === "all" || CAT[k].scope === "핵심"));
+const rows = () => { const ac = new Set(activeCats()); return P.filter(p => ac.has(p.cat) && (!S.min || p.min === S.min)); };
+const val = (p, k = S.key) => p.amt[k] ?? null;
+const prevKey = k => (+k.slice(0, 4) - 1) + k[4];
+const yLabel = k => k.slice(0, 4) + (k[4] === "n" ? " 국회확정" : " 정부안");
+const sum = (arr, f) => arr.reduce((s, x) => s + (f(x) || 0), 0);
+const tip = $("#tip");
+function bindTip(root) {
+  root.querySelectorAll("[data-tip]").forEach(el => {
+    el.addEventListener("mousemove", e => { tip.innerHTML = el.dataset.tip; tip.style.display = "block"; const w = tip.offsetWidth; tip.style.left = Math.min(innerWidth - w - 8, e.clientX + 14) + "px"; tip.style.top = (e.clientY + 14) + "px"; });
+    el.addEventListener("mouseleave", () => tip.style.display = "none");
+  });
+}
+const short = (s, n) => s.length > n ? s.slice(0, n - 1) + "…" : s;
+
+// 가로 막대 (단일 또는 쌓기). items: [{label, total, segs:[{cat,v}], note}]
+function hbars(el, items, { L = 210, W = 900, row = 30, stacked = false, color = "var(--s1)", valFmt = fmt } = {}) {
+  if (!items.length) { el.innerHTML = '<p class="sub">해당 사업이 없습니다.</p>'; return; }
+  const max = Math.max(...items.map(i => i.total), 1), R = 120, pw = W - L - R;
+  let h = `<svg viewBox="0 0 ${W} ${items.length * row + 6}" role="img" aria-label="막대그래프">`;
+  items.forEach((it, i) => {
+    const y = i * row + 3, bh = row - 12;
+    let x = L, segs = "";
+    const parts = stacked ? it.segs.filter(s => s.v > 0) : [{ v: it.total, color: it.color || color }];
+    parts.forEach((s, j) => {
+      const w = Math.max(0, pw * s.v / max), last = j === parts.length - 1, gap = last ? 0 : 2;
+      const ww = Math.max(1, w - gap);
+      segs += last ? `<path d="M${x},${y + 6}h${Math.max(0, ww - 4)}a4,4 0 0 1 4,4v${bh - 8}a4,4 0 0 1 -4,4h-${Math.max(0, ww - 4)}z" fill="${s.cat ? COLOR[s.cat] : s.color}"/>`
+                   : `<rect x="${x}" y="${y + 6}" width="${ww}" height="${bh}" fill="${COLOR[s.cat]}"/>`;
+      x += w;
+    });
+    const t = it.tip || (`<b>${esc(it.label)}</b><br>${valFmt(it.total)}` + (stacked ? "<br>" + it.segs.filter(s => s.v > 0).map(s => `<span style="color:${COLOR[s.cat]}">■</span> ${esc(CAT[s.cat].label)} ${fmt(s.v)}`).join("<br>") : ""));
+    h += `<g class="row" data-tip="${esc(t)}"><rect class="hit" x="0" y="${y}" width="${W}" height="${row}"/>
+      <text x="${L - 8}" y="${y + row / 2 + 4}" text-anchor="end">${esc(short(it.label, 17))}</text>${segs}
+      <text class="ax" x="${x + 6}" y="${y + row / 2 + 4}">${valFmt(it.total)}${it.note ? " · " + it.note : ""}</text></g>`;
+  });
+  el.innerHTML = h + "</svg>"; bindTip(el);
+}
+
+// ── 그리기
+function render() {
+  chips();
+  const R = rows(), k = S.key, pk = prevKey(k), cats = activeCats();
+  const tot = sum(R, p => val(p)), prev = YEARS.includes(+pk.slice(0, 4)) ? sum(R, p => val(p, pk)) : null;
+  const n = R.filter(p => val(p) > 0).length, mins = new Set(R.filter(p => val(p) > 0).map(p => p.min));
+  const all = DATA.totals[k];
+  const na = k.startsWith("2027") ? sum(R, p => val(p, "2027n")) - sum(R, p => val(p, "2027g")) : null;
+  $("#kpis").innerHTML = [
+    ["관련 세부사업", n.toLocaleString() + "개", `${yLabel(k)}에 금액이 있는 사업`],
+    ["합계", fmt(tot), yLabel(k)],
+    ["전년 대비", prev ? sgn(tot - prev) : "–", prev ? `${pctS(pct(tot, prev))} (${yLabel(pk)} ${fmt(prev)})` : "비교 연도 없음"],
+    ["정부 총지출 대비", all ? (tot / all * 100).toFixed(2) + "%" : "–", `총지출 ${fmt(all)}`],
+    ["관련 부처", mins.size + "곳", S.min ? S.min : "전체"],
+    ["국회 증감 (2027)", na == null ? "–" : sgn(na), "국회확정 − 정부안"],
+  ].map(([a, b, c]) => `<div class="kpi"><span class="k">${a}</span><span class="v">${b}</span><span class="d">${esc(c)}</span></div>`).join("");
+
+  // ① 분류
+  const byCat = cats.map(c => ({ cat: c, v: sum(R.filter(p => p.cat === c), p => val(p)), n: R.filter(p => p.cat === c && val(p) > 0).length })).sort((a, b) => b.v - a.v);
+  hbars($("#catChart"), byCat.map(c => ({ label: CAT[c.cat].label, total: c.v, color: COLOR[c.cat], note: (tot ? (c.v / tot * 100).toFixed(1) : 0) + "% · " + c.n + "개" })));
+  const top = byCat[0];
+  const top3 = [...R].filter(p => val(p) > 0).sort((a, b) => val(b) - val(a)).slice(0, 3);
+  $("#catInsight").innerHTML = top && tot ? `가장 큰 분류는 <b>${esc(CAT[top.cat].label)}</b>(${(top.v / tot * 100).toFixed(1)}%)입니다. 가장 큰 사업 셋은 ${top3.map(p => `<b>${esc(p.name)}</b>(${fmt(val(p))})`).join(", ")}로, 합계의 ${(sum(top3, p => val(p)) / tot * 100).toFixed(0)}%를 차지합니다.` : "";
+
+  trend(R, cats);
+  ministries(R, cats);
+  changes(R);
+  national(R);
+  targets(R);
+  formAcct(R);
+  execution(R);
+  indicators(R);
+  table();
+}
+
+function trend(R, cats) {
+  const kind = S.key[4] === "g" ? "g" : "n";
+  const series = cats.map(c => ({ cat: c, vals: YEARS.map(y => sum(R.filter(p => p.cat === c), p => val(p, y + kind))) }));
+  const totalV = YEARS.map((y, i) => sum(series, s => s.vals[i]));
+  $("#trendChart").previousElementSibling.innerHTML = series.map(s => `<span><i style="background:${COLOR[s.cat]}"></i>${esc(CAT[s.cat].label)}</span>`).join("");
+  const W = 900, H = 320, L = 60, Rr = 150, T = 14, B = 30, pw = W - L - Rr, ph = H - T - B;
+  const max = Math.max(...series.flatMap(s => s.vals), 1), [nice, step] = niceTicks(max);
+  const X = i => L + pw * i / (YEARS.length - 1), Y = v => T + ph * (1 - v / nice);
+  let h = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="분류별 연도 추이">`;
+  for (let v = 0; v <= nice + 1e-9; v += step) { const y = Y(v); h += `<line class="gl" x1="${L}" x2="${L + pw}" y1="${y}" y2="${y}"/><text class="ax" x="${L - 8}" y="${y + 4}" text-anchor="end">${!v ? "0" : nice >= 10000 ? (+(v / 10000).toFixed(2)) + "조" : Math.round(v).toLocaleString() + "억"}</text>`; }
+  YEARS.forEach((y, i) => h += `<text class="ax" x="${X(i)}" y="${H - 8}" text-anchor="middle">${y}${kind === "n" ? "" : " 정부안"}</text>`);
+  // 끝 라벨 겹침 방지
+  const ends = series.map(s => ({ s, y: Y(s.vals[3]) })).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
+  series.forEach(s => {
+    h += `<path d="${s.vals.map((v, i) => (i ? "L" : "M") + X(i) + "," + Y(v)).join("")}" fill="none" stroke="${COLOR[s.cat]}" stroke-width="2" stroke-linejoin="round"/>`;
+    s.vals.forEach((v, i) => h += `<circle cx="${X(i)}" cy="${Y(v)}" r="4" fill="${COLOR[s.cat]}" stroke="var(--card)" stroke-width="2"/>`);
+  });
+  ends.forEach(e => h += `<text x="${L + pw + 10}" y="${e.y + 4}" class="ax">${esc(short(CAT[e.s.cat].label, 11))}</text>`);
+  YEARS.forEach((y, i) => {
+    const t = `<b>${y}${kind === "n" ? " 국회확정" : " 정부안"}</b> · 합계 ${fmt(totalV[i])}<br>` + [...series].sort((a, b) => b.vals[i] - a.vals[i]).map(s => `<span style="color:${COLOR[s.cat]}">■</span> ${esc(CAT[s.cat].label)} ${fmt(s.vals[i])}`).join("<br>");
+    const x0 = i ? (X(i - 1) + X(i)) / 2 : L - 20, x1 = i < 3 ? (X(i) + X(i + 1)) / 2 : L + pw + 20;
+    h += `<g class="row" data-tip="${esc(t)}"><rect class="hit" x="${x0}" y="${T}" width="${x1 - x0}" height="${ph}"/></g>`;
+  });
+  $("#trendChart").innerHTML = h + "</svg>"; bindTip($("#trendChart"));
+  $("#trendTable").innerHTML = `<table><thead><tr><th>분류</th>${YEARS.map(y => `<th class="n">${y}</th>`).join("")}<th class="n">2024→2027</th></tr></thead><tbody>` +
+    series.map(s => `<tr><td><span class="tag"><i style="background:${COLOR[s.cat]}"></i>${esc(CAT[s.cat].label)}</span></td>${s.vals.map(v => `<td class="n">${fmtN(v)}</td>`).join("")}<td class="n">${pctS(pct(s.vals[3], s.vals[0]))}</td></tr>`).join("") +
+    `<tr><td><b>합계</b></td>${totalV.map(v => `<td class="n"><b>${fmtN(v)}</b></td>`).join("")}<td class="n">${pctS(pct(totalV[3], totalV[0]))}</td></tr></tbody></table><p class="dim">단위: 억원</p>`;
+  const lo = totalV.indexOf(Math.min(...totalV));
+  const grow = [...series].filter(s => s.vals[0] > 0).sort((a, b) => pct(b.vals[3], b.vals[0]) - pct(a.vals[3], a.vals[0]));
+  $("#trendInsight").innerHTML = `합계는 2024년 ${fmt(totalV[0])}에서 2027년 ${fmt(totalV[3])}로 <b>${pctS(pct(totalV[3], totalV[0]))}</b> 변했습니다` + (lo > 0 && lo < 3 ? ` (가장 낮은 해: ${YEARS[lo]}년 ${fmt(totalV[lo])})` : "") + `. ` +
+    (grow.length ? `2024년 대비 가장 많이 늘어난 분류는 <b>${esc(CAT[grow[0].cat].label)}</b>(${pctS(pct(grow[0].vals[3], grow[0].vals[0]))}), 가장 줄어든 분류는 <b>${esc(CAT[grow.at(-1).cat].label)}</b>(${pctS(pct(grow.at(-1).vals[3], grow.at(-1).vals[0]))})입니다.` : "");
+}
+function niceTicks(v) { const raw = v / 4, p = Math.pow(10, Math.floor(Math.log10(raw))); const step = [1, 2, 2.5, 5, 10].map(m => m * p).find(x => x >= raw); return [Math.ceil(v / step) * step, step]; }
+
+function ministries(R, cats) {
+  const by = {};
+  R.forEach(p => { const v = val(p); if (!(v > 0)) return; (by[p.min] ||= { total: 0, segs: {} }); by[p.min].total += v; by[p.min].segs[p.cat] = (by[p.min].segs[p.cat] || 0) + v; });
+  const arr = Object.entries(by).sort((a, b) => b[1].total - a[1].total);
+  const used = cats.filter(c => arr.some(([, o]) => o.segs[c]));
+  $("#minLegend").innerHTML = used.length > 1 ? used.map(c => `<span><i style="background:${COLOR[c]}"></i>${esc(CAT[c].label)}</span>`).join("") : "";
+  hbars($("#minChart"), arr.slice(0, 15).map(([m, o]) => ({ label: m, total: o.total, segs: used.map(c => ({ cat: c, v: o.segs[c] || 0 })) })), { stacked: true });
+  const mx = Math.max(1, ...arr.flatMap(([, o]) => Object.values(o.segs)));
+  const q = v => { if (!v) return ""; const l = Math.min(5, 1 + Math.floor(Math.sqrt(v / mx) * 5)); return `background:var(--q${l});color:var(--qt${l})`; };
+  $("#heat").innerHTML = `<thead><tr><th>부처</th>${used.map(c => `<th class="n"><span class="tag"><i style="background:${COLOR[c]}"></i>${esc(short(CAT[c].label, 9))}</span></th>`).join("")}<th class="n">합계</th></tr></thead><tbody>` +
+    arr.map(([m, o]) => `<tr><td>${esc(m)}</td>${used.map(c => `<td class="n" style="${q(o.segs[c])}">${o.segs[c] ? fmtN(o.segs[c]) : ""}</td>`).join("")}<td class="n"><b>${fmtN(o.total)}</b></td></tr>`).join("") + "</tbody>";
+}
+
+function changes(R) {
+  const k = S.key, pk = prevKey(k);
+  if (!YEARS.includes(+pk.slice(0, 4))) { $("#chgSub").textContent = "2024년은 비교할 전년 자료가 없습니다."; ["#upChart", "#downChart"].forEach(s => $(s).innerHTML = ""); $("#newTbl").innerHTML = $("#goneTbl").innerHTML = ""; return; }
+  $("#chgSub").textContent = `${yLabel(pk)} → ${yLabel(k)}, 같은 세부사업 ID끼리 비교`;
+  const d = R.filter(p => val(p) > 0 && val(p, pk) > 0).map(p => ({ p, d: val(p) - val(p, pk) }));
+  const mk = arr => arr.map(x => ({ label: x.p.name, total: Math.abs(x.d), color: x.d > 0 ? "var(--up)" : "var(--down)", note: pctS(pct(val(x.p), val(x.p, pk))),
+    tip: `<b>${esc(x.p.name)}</b><br>${esc(x.p.min)} · ${esc(CAT[x.p.cat].label)}<br>${fmt(val(x.p, pk))} → ${fmt(val(x.p))} (<b>${sgn(x.d)}</b>)` }));
+  hbars($("#upChart"), mk(d.filter(x => x.d > 0).sort((a, b) => b.d - a.d).slice(0, 10)), { L: 190, W: 560, row: 28, valFmt: v => "+" + fmt(v) });
+  hbars($("#downChart"), mk(d.filter(x => x.d < 0).sort((a, b) => a.d - b.d).slice(0, 10)), { L: 190, W: 560, row: 28, valFmt: v => "−" + fmt(v) });
+  const mini = (arr, f) => `<thead><tr><th>사업</th><th>분류</th><th class="n">금액</th></tr></thead><tbody>${arr.length ? arr.map(p => `<tr><td>${esc(p.name)}<div class="dim">${esc(p.min)}</div></td><td>${tag(p.cat)}</td><td class="n">${fmt(f(p))}</td></tr>`).join("") : '<tr><td colspan="3" class="sub">없음</td></tr>'}</tbody>`;
+  $("#newTbl").innerHTML = mini(R.filter(p => val(p) > 0 && !(val(p, pk) > 0)).sort((a, b) => val(b) - val(a)), p => val(p));
+  $("#goneTbl").innerHTML = mini(R.filter(p => !(val(p) > 0) && val(p, pk) > 0).sort((a, b) => val(b, pk) - val(a, pk)), p => val(p, pk));
+}
+const tag = c => `<span class="tag"><i style="background:${COLOR[c]}"></i>${esc(CAT[c].label)}</span>`;
+
+function national(R) {
+  const y = S.key.slice(0, 4), g = y + "g", n = y + "n";
+  const d = R.filter(p => (val(p, g) || 0) !== (val(p, n) || 0) && (val(p, g) > 0 || val(p, n) > 0)).map(p => ({ p, d: (val(p, n) || 0) - (val(p, g) || 0) })).filter(x => Math.abs(x.d) >= 0.05).sort((a, b) => b.d - a.d);
+  const up = sum(d.filter(x => x.d > 0), x => x.d), dn = sum(d.filter(x => x.d < 0), x => x.d);
+  $("#naSub").textContent = `${y}년 예산 심의에서 금액이 달라진 사업 ${d.length}개 · 증액 ${sgn(up)} / 감액 ${sgn(dn)}`;
+  $("#naTbl").innerHTML = `<thead><tr><th>사업</th><th>분류</th><th class="n">정부안</th><th class="n">국회확정</th><th class="n">증감</th></tr></thead><tbody>` +
+    (d.length ? d.map(x => `<tr><td>${esc(x.p.name)}<div class="dim">${esc(x.p.min)}</div></td><td>${tag(x.p.cat)}</td><td class="n">${fmtN(val(x.p, g))}</td><td class="n">${fmtN(val(x.p, n))}</td><td class="n ${x.d > 0 ? "pos" : "neg"}">${x.d > 0 ? "+" : ""}${fmtN(x.d)}</td></tr>`).join("") : '<tr><td colspan="5" class="sub">달라진 사업이 없습니다.</td></tr>') + "</tbody>";
+}
+
+const TARGETS = [
+  ["청년", /청년|대학생|미취업 청년|청소년/], ["중장년·고령", /중장년|고령|장년|신중년|노인|50세|퇴직/], ["장애인", /장애/], ["여성·경력단절", /여성|경력단절|경력보유/],
+  ["재직자·근로자", /재직|근로자|노동자|종사자/], ["실업자·구직자", /실업|구직|미취업|취업취약|취약계층/], ["학생(고교·대학)", /학생|학교|재학생|직업계고|마이스터고|전문대/],
+  ["기업·사업주", /기업|사업주|중소|사업장/], ["농어업인", /농업인|어업인|농업|임업|어촌|농촌|수산/], ["북한이탈주민·수형자·제대군인", /북한이탈|수형|교정|재소|제대군인/], ["일반 성인·지역주민", /성인|주민|평생학습자|일반 ?국민/],
+];
+function targets(R) {
+  const items = TARGETS.map(([lab, re]) => { const ps = R.filter(p => val(p) > 0 && re.test((p.ben || "") + " " + (p.purpose || ""))); return { label: lab, total: sum(ps, p => val(p)), n: ps.length, ps }; }).filter(x => x.n).sort((a, b) => b.total - a.total);
+  hbars($("#tgtChart"), items.map(x => ({ label: x.label, total: x.total, note: x.n + "개",
+    tip: `<b>${esc(x.label)}</b> · ${x.n}개 · ${fmt(x.total)}<br>` + x.ps.sort((a, b) => val(b) - val(a)).slice(0, 6).map(p => `${esc(short(p.name, 22))} ${fmt(val(p))}`).join("<br>") + (x.n > 6 ? "<br>…" : "") })), { color: "var(--s3)" });
+}
+
+function formAcct(R) {
+  const agg = f => { const o = {}; R.forEach(p => { const v = val(p); if (v > 0) { const kk = f(p); o[kk] = (o[kk] || 0) + v; } }); return Object.entries(o).sort((a, b) => b[1] - a[1]); };
+  const tot = sum(R, p => val(p));
+  hbars($("#formChart"), agg(p => p.form || "정보 없음").slice(0, 10).map(([k, v]) => ({ label: k, total: v, note: (v / tot * 100).toFixed(1) + "%" })), { L: 110, W: 560, row: 28, color: "var(--s7)" });
+  const acc = agg(p => p.acct.replace(/\/.*/, ""));
+  hbars($("#acctChart"), acc.slice(0, 10).map(([k, v]) => ({ label: k, total: v, note: (v / tot * 100).toFixed(1) + "%" })), { L: 170, W: 560, row: 28, color: "var(--s2)" });
+  const emp = acc.find(([k]) => k === "고용보험기금");
+  $("#acctInsight").innerHTML = acc.length ? `가장 큰 돈주머니는 <b>${esc(acc[0][0])}</b>(${(acc[0][1] / tot * 100).toFixed(1)}%)입니다.` + (emp ? ` 고용보험기금이 ${(emp[1] / tot * 100).toFixed(1)}%로, 직업훈련 상당 부분이 노사가 낸 보험료로 운영됩니다.` : "") : "";
+}
+
+function execution(R) {
+  const ex = R.filter(p => p.exec && p.exec["2025"] && p.exec["2025"].rate != null);
+  const bins = [["<80%", 0, 80], ["80~90%", 80, 90], ["90~95%", 90, 95], ["95~99%", 95, 99], ["99% 이상", 99, 1e9]];
+  hbars($("#execChart"), bins.map(([l, a, b]) => { const ps = ex.filter(p => p.exec["2025"].rate >= a && p.exec["2025"].rate < b); return { label: l, total: ps.length, color: a < 90 ? "var(--down)" : "var(--s1)", tip: `<b>${l}</b> · ${ps.length}개<br>` + ps.slice(0, 8).map(p => esc(short(p.name, 24))).join("<br>") }; }), { L: 90, W: 560, row: 30, valFmt: v => v + "개" });
+  const cur = sum(ex, p => p.exec["2025"].cur), exp = sum(ex, p => p.exec["2025"].exp);
+  $("#execNote").textContent = ex.length ? `연결된 ${ex.length}개 사업: 예산현액 ${fmt(cur / 100)} 중 ${fmt(exp / 100)} 집행 (가중 집행률 ${(exp / cur * 100).toFixed(1)}%). 집행률은 사업 전체 기준입니다.` : "연결된 집행 실적이 없습니다.";
+  const low = ex.filter(p => p.exec["2025"].rate < 95).sort((a, b) => a.exec["2025"].rate - b.exec["2025"].rate);
+  $("#execTbl").innerHTML = `<thead><tr><th>사업</th><th class="n">예산현액</th><th class="n">결산</th><th class="n">집행률</th></tr></thead><tbody>` +
+    (low.length ? low.map(p => { const e = p.exec["2025"]; return `<tr><td>${esc(p.name)}<div class="dim">${esc(p.min)}</div></td><td class="n">${fmtN(e.cur / 100)}</td><td class="n">${fmtN(e.exp / 100)}</td><td class="n neg">${e.rate.toFixed(1)}%</td></tr>`; }).join("") : '<tr><td colspan="4" class="sub">없음</td></tr>') + "</tbody>";
+}
+
+function indicators(R) {
+  const ids = new Set(R.map(p => p.id)), byId = Object.fromEntries(P.map(p => [p.id, p]));
+  const rate = i => { if (i.rate > 0) return i.rate; if (i.actual == null || !i.target) return null; const down = /하향/.test(i.ind); return down ? (i.actual ? i.target / i.actual * 100 : null) : i.actual / i.target * 100; };
+  const arr = DATA.indicators.filter(i => ids.has(i.id)).map(i => ({ ...i, rate: rate(i), calc: !(i.rate > 0) && rate(i) != null })).sort((a, b) => (a.rate ?? 999) - (b.rate ?? 999));
+  const st = r => r == null ? "" : r < 90 ? "neg" : r >= 100 ? "pos" : "";
+  $("#indTbl").innerHTML = `<thead><tr><th>사업</th><th>성과지표</th><th class="n">목표</th><th class="n">실적</th><th class="n">달성률</th></tr></thead><tbody>` +
+    (arr.length ? arr.map(i => `<tr><td>${esc(i.name)}<div class="dim">${esc(byId[i.id].min)}</div></td><td>${esc(i.ind)}</td><td class="n">${fmtN(i.target)}</td><td class="n">${fmtN(i.actual)}</td><td class="n ${st(i.rate)}">${i.rate == null ? "–" : i.rate.toFixed(1) + "%" + (i.calc ? "*" : "")}</td></tr>`).join("") : '<tr><td colspan="5" class="sub">연결된 지표가 없습니다.</td></tr>') + "</tbody>";
+}
+
+// ── 전체 목록
+function listRows() {
+  const pk = prevKey(S.key), q = S.q;
+  return rows().filter(p => !q || [p.name, p.min, p.prog, p.unit, p.ben, p.purpose].join(" ").includes(q))
+    .map(p => ({ p, v: val(p), pv: YEARS.includes(+pk.slice(0, 4)) ? val(p, pk) : null }));
+}
+function table() {
+  const L = listRows(), key = S.sort, dir = S.dir;
+  const get = { name: x => x.p.name, min: x => x.p.min, cat: x => CAT_ORDER.indexOf(x.p.cat), v: x => x.v ?? -1, pv: x => x.pv ?? -1, d: x => (x.v ?? 0) - (x.pv ?? 0) }[key];
+  L.sort((a, b) => (get(a) > get(b) ? 1 : get(a) < get(b) ? -1 : 0) * dir);
+  $("#cnt").textContent = `${L.length}개 · 합계 ${fmt(sum(L, x => x.v))}`;
+  const cols = [["name", "세부사업"], ["min", "부처"], ["cat", "분류"], ["pv", yLabel(prevKey(S.key)), "n"], ["v", yLabel(S.key), "n"], ["d", "증감", "n"]];
+  $("#tbl").innerHTML = `<thead><tr>${cols.map(([k, t, c]) => `<th class="s ${c || ""}" data-k="${k}" aria-sort="${k === key ? (dir > 0 ? "ascending" : "descending") : "none"}">${t}${k === key ? (dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead><tbody>` +
+    L.map(({ p, v, pv }) => {
+      const d = v != null && pv != null ? v - pv : null;
+      const main = `<tr class="main" data-id="${p.id}"><td>${esc(p.name)}${p.rel === "일부" ? `<span class="pill" title="관련 내역 비중 ${(p.share * 100).toFixed(0)}%로 추정">일부 ${(p.share * 100).toFixed(0)}%</span>` : ""}${p.new === "Y" ? '<span class="pill">신규</span>' : ""}<div class="dim">${esc(p.prog)} › ${esc(p.unit)} · ${esc(p.id)}</div></td><td>${esc(p.min)}</td><td>${tag(p.cat)}</td><td class="n">${fmtN(pv)}</td><td class="n">${fmtN(v)}</td><td class="n ${d > 0 ? "pos" : d < 0 ? "neg" : ""}">${d == null ? "" : (d > 0 ? "+" : "") + fmtN(d)}</td></tr>`;
+      const det = S.open.has(p.id) ? `<tr class="det"><td colspan="6"><b>회계·기금</b> ${esc(p.acct)} · <b>지원형태</b> ${esc(p.form || "–")}${p.subsidy && p.subsidy !== "-" ? ` (보조율 ${esc(p.subsidy)})` : ""}${p.dept ? ` · <b>담당</b> ${esc(p.dept)}` : ""}<br>${p.purpose ? `<b>사업목적</b> ${esc(p.purpose)}<br>` : ""}${p.ben ? `<b>수혜자</b> ${esc(p.ben)}<br>` : ""}${p.partItems ? `<b>관련 내역사업</b> ${esc(p.partItems)}<br>` : ""}<b>연도별(억원)</b> ${YEARS.map(y => `${y} ${fmtN(p.amt[y + "g"])}/${fmtN(p.amt[y + "n"])}`).join(" · ")} <span class="dim">(정부안/국회확정)</span></td></tr>` : "";
+      return main + det;
+    }).join("") + "</tbody>";
+  $("#tbl").querySelectorAll("th.s").forEach(th => th.onclick = () => { const k = th.dataset.k; S.dir = k === S.sort ? -S.dir : (["name", "min", "cat"].includes(k) ? 1 : -1); S.sort = k; table(); });
+  $("#tbl").querySelectorAll("tr.main").forEach(tr => tr.onclick = () => { const id = tr.dataset.id; S.open.has(id) ? S.open.delete(id) : S.open.add(id); table(); });
+}
+function download() {
+  const h = ["id", "부처", "회계기금", "프로그램", "단위사업", "세부사업", "분류", "범위", "관련도", "관련비중", ...YEARS.flatMap(y => [y + "_정부안_억원", y + "_국회확정_억원"]), "지원형태", "수혜자"];
+  const qq = v => v == null ? "" : /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v;
+  const body = listRows().map(({ p }) => [p.id, p.min, p.acct, p.prog, p.unit, p.name, CAT[p.cat].label, CAT[p.cat].scope, p.rel, p.share, ...YEARS.flatMap(y => [p.amt[y + "g"], p.amt[y + "n"]]), p.form, p.ben].map(qq).join(","));
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\uFEFF" + [h.join(","), ...body].join("\n")], { type: "text/csv" }));
+  a.download = "직업훈련_평생교육_기술교육_사업목록.csv"; a.click();
+}
+render();
+</script>
+</body>
+</html>
